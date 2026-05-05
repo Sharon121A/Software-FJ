@@ -1,0 +1,119 @@
+class SistemaError(Exception):
+    pass
+
+class DatosInvalidosError(SistemaError):
+    pass
+
+class ServicioNoDisponibleError(SistemaError):
+    pass
+
+class ReservaError(SistemaError):
+    pass
+from abc import ABC, abstractmethod
+
+class EntidadBase(ABC):
+    
+    @abstractmethod
+    def validar(self):
+        pass
+class Cliente(EntidadBase):
+    def __init__(self, id_cliente, nombre, email):
+        self.__id_cliente = id_cliente
+        self.__nombre = nombre
+        self.__email = email
+        self.validar()
+
+    def validar(self):
+        if not self.__nombre:
+            raise DatosInvalidosError("El nombre no puede estar vacío")
+        if "@" not in self.__email:
+            raise DatosInvalidosError("Email inválido")
+
+    def __str__(self):
+        return f"{self.__nombre} ({self.__email})"
+class Servicio(EntidadBase):
+    def __init__(self, nombre, costo_base):
+        self.nombre = nombre
+        self.costo_base = costo_base
+        self.validar()
+
+    def validar(self):
+        if self.costo_base <= 0:
+            raise DatosInvalidosError("El costo debe ser positivo")
+
+    @abstractmethod
+    def calcular_costo(self, horas):
+        pass
+class ReservaSala(Servicio):
+    def calcular_costo(self, horas):
+        return self.costo_base * horas
+class AlquilerEquipo(Servicio):
+    def calcular_costo(self, horas, seguro=False):
+        total = self.costo_base * horas
+        if seguro:
+            total += 50_000
+        return total
+class AsesoriaEspecializada(Servicio):
+    def calcular_costo(self, horas, descuento=0):
+        total = self.costo_base * horas
+        return total - (total * descuento)
+class Reserva:
+    ESTADOS = ("PENDIENTE", "CONFIRMADA", "CANCELADA")
+
+    def __init__(self, cliente, servicio, horas):
+        self.cliente = cliente
+        self.servicio = servicio
+        self.horas = horas
+        self.estado = "PENDIENTE"
+        self.validar()
+
+    def validar(self):
+        if self.horas <= 0:
+            raise ReservaError("Las horas deben ser mayores a cero")
+
+    def confirmar(self):
+        self.estado = "CONFIRMADA"
+
+    def cancelar(self):
+        self.estado = "CANCELADA"
+
+import logging
+
+logging.basicConfig(
+    filename="sistema.log",
+    level=logging.ERROR,
+    format="%(asctime)s - %(levelname)s
+def simulacion():
+    operaciones = []
+    try:
+        cliente1 = Cliente(1, "Ana Pérez", "ana@email.com")
+        cliente2 = Cliente(2, "", "sin@email")  # ERROR
+        operaciones.append(cliente1)
+        operaciones.append(cliente2)
+    except Exception as e:
+        logging.error(e)
+
+    try:
+        sala = ReservaSala("Sala Reuniones", 100000)
+        equipo = AlquilerEquipo("Portátil", 50000)
+        asesor = AsesoriaEspecializada("Asesoría TI", 120000)
+        operaciones.extend([sala, equipo, asesor])
+    except Exception as e:
+        logging.error(e)
+
+    try:
+        r1 = Reserva(cliente1, sala, 2)
+        r1.confirmar()
+        operaciones.append(r1)
+    except Exception as e:
+        logging.error(e)
+
+    try:
+        r2 = Reserva(cliente1, asesor, -1)  # ERROR
+        operaciones.append(r2)
+    except Exception as e:
+        logging.error(e)
+
+    print("✔ Simulación finalizada. Sistema estable.")
+
+simulacion()
